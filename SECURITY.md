@@ -3,7 +3,7 @@
 This document describes how to report a security vulnerability in Apache Brooklyn.
 Our security model; what the project assumes and guarantees, and which reports are
 expected behavior rather than vulnerabilities, is documented separately in
-[the thread model](THREAT_MODEL.md), following the
+[the threat model](THREAT_MODEL.md), following the
 [ASF guidance on documenting a project's security model](https://cwiki.apache.org/confluence/spaces/SECURITY/pages/308153000/Documenting+your+security+model).
 
 ## Reporting a Vulnerability
@@ -15,7 +15,7 @@ GitHub issue for a suspected security vulnerability. Instead, report it to
 
 - The affected commit/tag and, if applicable, release version
 - Whether the issue requires authentication, and which entitlement(s) (see
-  [the thread model](THREAT_MODEL.md)) the attacker is assumed to hold
+  [the threat model](THREAT_MODEL.md)) the attacker is assumed to hold
 - Whether the behavior is reachable with Apache Brooklyn's default configuration, or only
   after specific non-default configuration
 - Steps to reproduce, ideally a minimal blueprint/API call
@@ -27,7 +27,7 @@ disclosed CVEs.
 
 ## Before You Report
 
-Read [the thread model](THREAT_MODEL.md) first. Apache Brooklyn is a management/orchestration
+Read [the threat model](THREAT_MODEL.md) first. Apache Brooklyn is a management/orchestration
 server: authenticated users submit blueprints that Apache Brooklyn executes, including running
 installation scripts and commands on the machines it manages. Much of what would be a
 vulnerability in a typical web application, e.g. a privileged user running code, or a
