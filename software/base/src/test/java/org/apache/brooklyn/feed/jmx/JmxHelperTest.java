@@ -20,9 +20,14 @@ package org.apache.brooklyn.feed.jmx;
 
 import static org.testng.Assert.assertEquals;
 import static org.testng.Assert.assertFalse;
+import static org.testng.Assert.assertNotSame;
+import static org.testng.Assert.assertSame;
+import static org.testng.Assert.assertTrue;
 import static org.testng.Assert.fail;
 
 import java.io.IOException;
+import java.security.cert.CertificateException;
+import java.security.cert.X509Certificate;
 import java.util.List;
 
 import javax.management.DynamicMBean;
@@ -32,11 +37,21 @@ import javax.management.Notification;
 import javax.management.NotificationListener;
 import javax.management.ObjectName;
 import javax.management.StandardEmitterMBean;
+import javax.net.ssl.TrustManager;
+import javax.net.ssl.X509TrustManager;
 
+import org.apache.brooklyn.api.entity.EntitySpec;
+import org.apache.brooklyn.core.entity.Entities;
+import org.apache.brooklyn.core.test.entity.TestApplication;
+import org.apache.brooklyn.entity.java.UsesJmx;
 import org.apache.brooklyn.entity.software.base.test.jmx.GeneralisedDynamicMBean;
 import org.apache.brooklyn.entity.software.base.test.jmx.JmxService;
+import org.apache.brooklyn.entity.stock.BasicEntity;
 import org.apache.brooklyn.test.Asserts;
 import org.apache.brooklyn.util.collections.MutableMap;
+import org.apache.brooklyn.util.core.crypto.FluentKeySigner;
+import org.apache.brooklyn.util.core.crypto.SecureKeys;
+import org.apache.brooklyn.util.crypto.SslTrustUtils;
 import org.apache.brooklyn.util.exceptions.Exceptions;
 import org.jclouds.util.Throwables2;
 import org.slf4j.Logger;
@@ -283,6 +298,47 @@ public class JmxHelperTest {
         //     JMX object DoesNotExist:type=DoesNotExist not found at service:jmx:rmi://localhost:1099/jndi/rmi://localhost:9001/jmxrmi"
         for (int i = 0; i < 10; i++) {
             jmxHelper.findMBean(wrongObjectName);
+        }
+    }
+
+    @Test
+    public void testServerTrustManagerFallsBackToTrustAllWithoutAgentCert() throws Exception {
+        TestApplication app = TestApplication.Factory.newManagedInstanceForTests();
+        try {
+            BasicEntity entity = app.addChild(EntitySpec.create(BasicEntity.class));
+            TrustManager tm = JmxHelper.getServerTrustManager(entity);
+            assertSame(tm, SslTrustUtils.TRUST_ALL);
+        } finally {
+            Entities.destroyAll(app.getManagementContext());
+        }
+    }
+
+    @Test
+    public void testServerTrustManagerPinsConfiguredAgentCert() throws Exception {
+        TestApplication app = TestApplication.Factory.newManagedInstanceForTests();
+        try {
+            X509Certificate agentCert = new FluentKeySigner("test-issuer").newCertificateFor("test-agent", SecureKeys.newKeyPair());
+            BasicEntity entity = app.addChild(EntitySpec.create(BasicEntity.class)
+                    .configure(UsesJmx.JMX_SSL_AGENT_CERT, agentCert));
+
+            TrustManager tm = JmxHelper.getServerTrustManager(entity);
+            assertNotSame(tm, SslTrustUtils.TRUST_ALL);
+            assertTrue(tm instanceof X509TrustManager);
+            X509TrustManager x509tm = (X509TrustManager) tm;
+
+            // the configured agent cert is trusted
+            x509tm.checkServerTrusted(new X509Certificate[] { agentCert }, "RSA");
+
+            // an unrelated cert is not
+            X509Certificate otherCert = new FluentKeySigner("other-issuer").newCertificateFor("other-agent", SecureKeys.newKeyPair());
+            try {
+                x509tm.checkServerTrusted(new X509Certificate[] { otherCert }, "RSA");
+                fail("Expected untrusted certificate to be rejected");
+            } catch (CertificateException expected) {
+                // expected
+            }
+        } finally {
+            Entities.destroyAll(app.getManagementContext());
         }
     }
 

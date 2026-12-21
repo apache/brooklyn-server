@@ -81,6 +81,8 @@ public class JmxmpSslSupport {
             FluentKeySigner signer = getBrooklynRootSigner();
             KeyPair jmxAgentKey = SecureKeys.newKeyPair();
             X509Certificate jmxAgentCert = signer.newCertificateFor("jmxmp-agent", jmxAgentKey);
+            // record the cert so JmxHelper can verify the agent's identity later, instead of trusting any cert it presents
+            jmxSupport.setConfig(UsesJmx.JMX_SSL_AGENT_CERT, jmxAgentCert);
 
             agentKeyStore = SecureKeys.newKeyStore();
             agentKeyStore.setKeyEntry("jmxmp-agent", jmxAgentKey.getPrivate(), 
