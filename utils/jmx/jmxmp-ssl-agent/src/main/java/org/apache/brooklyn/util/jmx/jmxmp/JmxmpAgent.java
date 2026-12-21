@@ -309,7 +309,7 @@ public class JmxmpAgent {
                     System.err.println("Authentication required but no truststore supplied to JmxmpAgent. Client connections will likely fail.");
             }
             
-            SSLContext ctx = SSLContext.getInstance("TLSv1");
+            SSLContext ctx = SSLContext.getInstance("TLS");
             ctx.init(kmf.getKeyManagers(), tms, null);
             SSLSocketFactory ssf = ctx.getSocketFactory(); 
             env.put(TLS_SOCKET_FACTORY_PROPERTY, ssf); 

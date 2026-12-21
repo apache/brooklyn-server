@@ -172,6 +172,13 @@ public interface UsesJmx extends UsesJava {
     public static final ConfigKey<Certificate> JMX_SSL_ACCESS_CERT = new BasicConfigKey<Certificate>(
             Certificate.class, "jmx.ssl.access.cert", "certificate of key used to access a JMX agent", null);
 
+    /** Set automatically when Brooklyn provisions the JMX agent itself (see JmxmpSslSupport#install),
+     *  to the certificate installed in the agent's own keystore. When present, this is used to
+     *  verify the agent's identity instead of trusting any certificate it presents; when absent
+     *  (e.g. the JMX endpoint was not provisioned by Brooklyn), no such pinning is possible. */
+    public static final ConfigKey<Certificate> JMX_SSL_AGENT_CERT = new BasicConfigKey<Certificate>(
+            Certificate.class, "jmx.ssl.agent.cert", "certificate the JMX agent itself presents, if provisioned by Brooklyn", null);
+
     /* TODO specify a keystore from which to get the access key
      * (above keys are set programmatically, typically _not_ by the user ... keystore would be the way to do that)
      *

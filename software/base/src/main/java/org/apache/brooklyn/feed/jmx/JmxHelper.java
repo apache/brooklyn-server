@@ -25,6 +25,7 @@ import java.io.IOException;
 import java.security.KeyStore;
 import java.security.PrivateKey;
 import java.security.cert.Certificate;
+import java.security.cert.X509Certificate;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -347,12 +348,9 @@ public class JmxHelper {
                 }
                 kmf.init(ks, "".toCharArray());
 
-                TrustManager tms = 
-                        // TODO use root cert for trusting server
-                        //trustStore!=null ? SecureKeys.getTrustManager(trustStore) : 
-                        SslTrustUtils.TRUST_ALL;
+                TrustManager tms = getServerTrustManager(entity);
 
-                SSLContext ctx = SSLContext.getInstance("TLSv1");
+                SSLContext ctx = SSLContext.getInstance("TLS");
                 ctx.init(kmf.getKeyManagers(), new TrustManager[] { tms }, null);
                 SSLSocketFactory ssf = ctx.getSocketFactory(); 
                 env.put(JmxmpAgent.TLS_SOCKET_FACTORY_PROPERTY, ssf); 
@@ -361,8 +359,20 @@ public class JmxHelper {
                 LOG.warn("Error setting key "+key+" for "+entity+": "+e, e);
             }
         }
-        
+
         return env;
+    }
+
+    /** Chooses the trust manager used to verify the JMX agent's TLS certificate: when Brooklyn itself
+     *  provisioned the agent (see JmxmpSslSupport#install), it recorded the exact certificate the agent
+     *  presents, and this pins against that; otherwise (e.g. an externally-managed JMX endpoint Brooklyn
+     *  did not provision) there is nothing to pin against, so this falls back to trusting any certificate,
+     *  as before. */
+    static TrustManager getServerTrustManager(Entity entity) {
+        Certificate agentCert = (entity != null) ? entity.getConfig(UsesJmx.JMX_SSL_AGENT_CERT) : null;
+        return (agentCert instanceof X509Certificate)
+                ? SecureKeys.getTrustManager((X509Certificate) agentCert)
+                : SslTrustUtils.TRUST_ALL;
     }
 
     /**
